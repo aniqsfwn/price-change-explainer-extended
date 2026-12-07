@@ -23,6 +23,7 @@ export default defineNuxtConfig({
     largeChangePct: '30',
     apiRatePerMinute: '300',
     setupMode: false,
+    settingsFile: '',
     promptDir: './prompts',
     session: { maxAge: 60 * 60 * 8, cookie: { sameSite: 'lax', secure: false } },
     public: { appName: 'Price change explainer extended' },
