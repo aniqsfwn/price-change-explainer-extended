@@ -1,0 +1,52 @@
+{
+  "name": "price-change-explainer-extended",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "start": "node .output/server/index.mjs",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "import": "node scripts/import.ts",
+    "make-sample": "node scripts/make-sample.ts",
+    "backup": "node scripts/backup.ts",
+    "restore": "node scripts/restore.ts",
+    "create-admin": "node scripts/create-admin.ts",
+    "capacity": "node scripts/capacity.ts",
+    "eval": "node scripts/eval.ts"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "2.2.2",
+    "decimal.js": "10.6.0",
+    "exceljs": "4.4.0",
+    "nuxt": "4.7.1",
+    "nuxt-auth-utils": "0.6.2",
+    "openai": "7.71.0",
+    "vue": "3.5.47",
+    "vue-router": "5.6.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@nuxt/test-utils": "4.4.0",
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11",
+    "autocannon": "9.0.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.13.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.1"
+  },
+  "overrides": {
+    "tar": "8.1.4"
+  }
+}
