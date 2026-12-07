@@ -1,0 +1,23 @@
+# Production run: copy .env.example to .env, fill it in, then: docker compose up --build
+services:
+  app:
+    build:
+      context: .
+      dockerfile: src/Dockerfile
+    env_file: .env
+    environment:
+      NUXT_EXPORT_DIR: ${NUXT_EXPORT_DIR:+/legacy/exports}
+      NUXT_COMPANY_DIR: ${NUXT_COMPANY_DIR:+/legacy/company_files}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - appdata:/data
+      - ./backups:/backups
+      # The legacy folders, read only. Unset NUXT_EXPORT_DIR/NUXT_COMPANY_DIR to run on the bundled sample in demo mode.
+      - ${NUXT_EXPORT_DIR:-./sample_data/exports}:/legacy/exports:ro
+      - ${NUXT_COMPANY_DIR:-./sample_data/company_files}:/legacy/company_files:ro
+    restart: unless-stopped
+    stop_grace_period: 20s
+
+volumes:
+  appdata:
