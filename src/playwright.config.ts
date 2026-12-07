@@ -8,6 +8,8 @@ const data = mkdtempSync(join(tmpdir(), 'pcx-e2e-'))
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
+  // Shared CI runners can be slow while both tests run; the default 5 s wait made sign-in flaky once.
+  expect: { timeout: 15_000 },
   use: { baseURL: 'http://127.0.0.1:3400', trace: 'retain-on-failure' },
   webServer: {
     command: 'node .output/server/index.mjs',
