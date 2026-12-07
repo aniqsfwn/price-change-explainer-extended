@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
-import { attemptLogin, createUser, updateUser } from '../server/services/accounts.ts'
+import { activeUser, attemptLogin, createUser, deleteUser, updateUser } from '../server/services/accounts.ts'
 import { compareProduct } from '../server/costing/compare.ts'
 import { createSubmission, decide, exportApproved, listForSupplier, managerQueue, supplierItems, WorkflowError } from '../server/services/submissions.ts'
 import { all, importedDb, one, tempDir } from './helpers.ts'
@@ -38,9 +38,34 @@ describe('accounts', () => {
     expect(ok.ok && JSON.stringify(ok.user)).not.toMatch(/argon2/)
   })
 
-  it('refuses a disabled account', async () => {
+  it('refuses a disabled account with the same message as a wrong password', async () => {
     await updateUser(db, manager.id, supplier.id, { active: false }, 'r')
+    const disabled = await attemptLogin(db, 'bintang@demo.test', 'correct horse 1', 'r')
+    const unknown = await attemptLogin(db, 'nobody@demo.test', 'correct horse 1', 'r')
+    expect(disabled.ok).toBe(false)
+    expect(!disabled.ok && disabled.message).toBe(!unknown.ok && unknown.message)
+  })
+
+  it('ends sessions that began before a password reset', async () => {
+    const before = new Date(Date.now() - 1000).toISOString()
+    expect(activeUser(db, supplier.id, before)).not.toBeNull()
+    await updateUser(db, manager.id, supplier.id, { password: 'a new horse 123' }, 'r')
+    expect(activeUser(db, supplier.id, before)).toBeNull()
+    expect(activeUser(db, supplier.id, undefined)).toBeNull()
+    expect(activeUser(db, supplier.id, new Date(Date.now() + 1000).toISOString())).not.toBeNull()
+  })
+
+  it('deletes only a disabled account, removing its name and email but keeping its records', async () => {
+    createSubmission(db, supplier, input(), 'r')
+    expect(() => deleteUser(db, manager.id, supplier.id, 'r')).toThrow(WorkflowError)
+    await updateUser(db, manager.id, supplier.id, { active: false }, 'r')
+    deleteUser(db, manager.id, supplier.id, 'r')
+    const row = one<{ email: string, name: string, active: number }>(db, 'SELECT email, name, active FROM users WHERE id = ?', supplier.id)
+    expect(row).toEqual({ email: `deleted-${supplier.id}@deleted.invalid`, name: 'Deleted account', active: 0 })
     expect((await attemptLogin(db, 'bintang@demo.test', 'correct horse 1', 'r')).ok).toBe(false)
+    expect(all(db, 'SELECT id FROM submissions WHERE submitted_by = ?', supplier.id).length).toBe(1)
+    const log = one<{ new_value: string | null }>(db, "SELECT new_value FROM audit_log WHERE action = 'account_deleted'")
+    expect(String(log.new_value)).not.toMatch(/bintang/i)
   })
 })
 

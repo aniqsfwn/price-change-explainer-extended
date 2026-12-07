@@ -14,7 +14,7 @@ describe.skipIf(!built())('API over HTTP (production build)', () => {
   it('reports health with the database and migration level', async () => {
     const res = await new Client(server.base).call('GET', '/api/health')
     expect(res.status).toBe(200)
-    expect(res.json.database).toEqual({ status: 'ok', migration: 1 })
+    expect(res.json.database).toEqual({ status: 'ok', migration: 2 })
     expect(res.headers.get('x-request-id')).toBeTruthy()
   })
 
@@ -95,6 +95,36 @@ describe.skipIf(!built())('API over HTTP (production build)', () => {
     expect((await s.call('GET', '/api/submissions')).status).toBe(200)
     expect((await admin.call('PATCH', `/api/admin/users/${dongguan.id}`, { active: false })).status).toBe(200)
     expect((await s.call('GET', '/api/submissions')).status).toBe(401)
+  })
+
+  it('signs out open sessions when an administrator resets the password', async () => {
+    const admin = new Client(server.base)
+    await admin.login(ADMIN.email, ADMIN.password)
+    const sinar = (await admin.call('POST', '/api/admin/users', { email: 'temp@demo.test', name: 'Temp buyer', role: 'procurement',
+      password: 'first pass 1234' })).json
+    const s = new Client(server.base)
+    await s.login('temp@demo.test', 'first pass 1234')
+    expect((await s.call('GET', '/api/procurement/products')).status).toBe(200)
+    expect((await admin.call('PATCH', `/api/admin/users/${sinar.id}`, { password: 'a brand new pass 1' })).status).toBe(200)
+    expect((await s.call('GET', '/api/procurement/products')).status).toBe(401)
+    expect((await s.login('temp@demo.test', 'a brand new pass 1')).status).toBe(200)
+    expect((await s.call('GET', '/api/procurement/products')).status).toBe(200)
+  })
+
+  it('deletes a disabled account only, and answers a disabled sign-in like a wrong password', async () => {
+    const admin = new Client(server.base)
+    await admin.login(ADMIN.email, ADMIN.password)
+    const sinar = (await admin.call('GET', '/api/admin/users')).json.find((u: any) => u.email === 'temp@demo.test')
+    expect((await admin.call('DELETE', `/api/admin/users/${sinar.id}`)).status).toBe(409)
+    await admin.call('PATCH', `/api/admin/users/${sinar.id}`, { active: false })
+    const wrong = await new Client(server.base).login('nobody@demo.test', 'whatever password')
+    const disabled = await new Client(server.base).login('temp@demo.test', 'a brand new pass 1')
+    expect(disabled.status).toBe(401)
+    expect(disabled.json.message).toBe(wrong.json.message)
+    expect((await admin.call('DELETE', `/api/admin/users/${sinar.id}`)).status).toBe(200)
+    const after = (await admin.call('GET', '/api/admin/users')).json.find((u: any) => u.id === sinar.id)
+    expect(after.email).toBe(`deleted-${sinar.id}@deleted.invalid`)
+    expect((await new Client(server.base).call('DELETE', `/api/admin/users/${sinar.id}`)).status).toBe(401)
   })
 
   it('runs the journey: submit, approve, re-cost, explain without AI', async () => {

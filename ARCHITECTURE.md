@@ -42,7 +42,8 @@ The system never connects to the SAP database and never writes to the legacy fol
 ## Endpoints and who may call them
 
 Every route runs through `server/middleware/01.request.ts` (request id, JSON log) and `02.limits.ts` (start-up gate,
-64 KB limit, rate limit per IP). `requireRole()` re-reads the user from the database on each call.
+64 KB limit, rate limit per IP). `requireRole()` re-reads the user from the database on each call, and ends a session that began before the last
+password reset.
 
 | Method and path | Who |
 | --- | --- |
@@ -51,7 +52,7 @@ Every route runs through `server/middleware/01.request.ts` (request id, JSON log
 | `GET /api/auth/me`, `GET /api/outbox` | any signed-in user (own notifications) |
 | `GET /api/items`, `GET/POST /api/submissions` | supplier (own rows only; the supplier comes from the session) |
 | `GET /api/manager/queue`, `POST /api/manager/{id}/approve`, `POST /api/manager/{id}/reject`, `POST /api/manager/export`, `GET /api/manager/exports/{name}` | item manager |
-| `GET /api/admin/users`, `POST /api/admin/users`, `PATCH /api/admin/users/{id}`, `GET /api/admin/vendors`, `GET /api/admin/status`, `POST /api/admin/import` | admin |
+| `GET /api/admin/users`, `POST /api/admin/users`, `PATCH /api/admin/users/{id}`, `DELETE /api/admin/users/{id}` (disabled accounts only), `GET /api/admin/vendors`, `GET /api/admin/status`, `POST /api/admin/import` | admin |
 | `GET /api/procurement/products`, `GET /api/procurement/compare`, `POST /api/procurement/explain` | procurement, admin |
 | `GET /api/setup/status` | anyone (only says whether first-run set-up is open, and the model name) |
 | `POST /api/setup/test-key`, `/check-folder`, `/save` | installed program only: `127.0.0.1`, setup mode, and only while no admin exists (404 otherwise) |

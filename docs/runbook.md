@@ -64,6 +64,11 @@ While starting it returns 503 `{"status":"starting"}`; Docker's healthcheck uses
 - **Create:** Administration page → "Create an account" (supplier accounts must pick their SAP supplier). Give the first
   password to the person directly; there is no email. Passwords are 12+ characters and stored as argon2id hashes.
 - **Disable / enable:** Administration page; a disabled account is refused on its next request, even with an open session.
+  A disabled account's sign-in gets the same "Wrong email or password" answer, so the page never confirms an email exists.
+- **Delete (PDPA):** disable the account first, then Administration page → Delete. The name and email are removed for
+  good; its submissions and audit rows stay, under the account number. The audit trail records the deletion.
+- **Reset a password:** `create-admin.ts` below works for any existing account. Every open session of that account
+  ends at once, so the old password stops working everywhere.
 - **Locked out (5 wrong passwords):** the account unlocks after 15 minutes, or an administrator disables and enables it.
 - **All administrators locked out or password lost:**
   `docker compose exec -e ADMIN_PASSWORD='<new 12+ chars>' app node scripts/create-admin.ts admin@company.example`
@@ -114,7 +119,7 @@ the second gone; the same backup was also run inside the container on 2026-12-07
 - **Session secret:** set a new `NUXT_APP_SECRET`, `docker compose up -d`. Everyone must sign in again.
 - **AI key:** create a new key with the provider, set `NUXT_LLM_API_KEY`, `docker compose up -d`, then revoke the old key.
   In the installed Windows program: Administration → AI settings → Test and save (the program restarts with it).
-- **Admin password:** sign in and reset it on the Administration page, or use `create-admin.ts` (section 5).
+- **Admin password:** use `create-admin.ts` (section 5); the account's open sessions end at once.
 
 ## 10. Reading the logs (PR-2)
 

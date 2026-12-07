@@ -108,4 +108,9 @@ CREATE TABLE outbox (
 );
 `,
   },
+  {
+    id: 2,
+    name: 'password_changed_at',
+    sql: `ALTER TABLE users ADD COLUMN password_changed_at TEXT;`,
+  },
 ]

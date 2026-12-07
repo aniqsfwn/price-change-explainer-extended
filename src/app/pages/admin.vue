@@ -37,6 +37,12 @@ async function setActive(u: User, active: boolean) {
   message.value = res.error ?? `${u.email} ${active ? 'enabled' : 'disabled'}.`
   await load()
 }
+async function remove(u: User) {
+  if (!confirm(`Delete ${u.email}? Its name and email are removed for good; its submissions and audit rows stay.`)) return
+  const res = await api(`/api/admin/users/${u.id}`, { method: 'DELETE' })
+  message.value = res.error ?? `${u.email} deleted.`
+  await load()
+}
 async function saveAi() {
   const res = await api<{ message: string }>('/api/admin/settings', { method: 'POST', body: { ...aiForm } })
   message.value = res.error ?? res.data!.message
@@ -62,7 +68,10 @@ async function reimport() {
           <tr v-for="u in users" :key="u.id">
             <td>{{ u.email }} <small v-if="u.demo" class="warn">demo</small></td><td>{{ u.name }}</td><td>{{ u.role }}</td><td>{{ u.supplierCode ?? '' }}</td>
             <td>{{ u.active ? (u.locked ? 'locked' : 'active') : 'disabled' }}</td>
-            <td><button type="button" class="secondary" @click="setActive(u, !u.active)">{{ u.active ? 'Disable' : 'Enable' }}</button></td>
+            <td>
+              <button type="button" class="secondary" @click="setActive(u, !u.active)">{{ u.active ? 'Disable' : 'Enable' }}</button>
+              <button v-if="!u.active && !u.email.endsWith('@deleted.invalid')" type="button" class="secondary" @click="remove(u)">Delete</button>
+            </td>
           </tr>
         </tbody>
       </table>

@@ -14,11 +14,11 @@ export const requestIdOf = (event: H3Event): string => String(event.context.requ
 export const clientIp = (event: H3Event): string =>
   getRequestIP(event, { xForwardedFor: String(useRuntimeConfig().trustProxy) === 'true' }) ?? 'unknown'
 
-/** The signed-in user, re-read from the database so a disabled account stops at once; 401/403 otherwise. */
+/** The signed-in user, re-read from the database so a disabled account or a reset password stops it at once; 401/403 otherwise. */
 export async function requireRole(event: H3Event, roles: readonly string[]): Promise<SessionUser> {
   const session = await getUserSession(event)
   const id = (session.user as { id?: number } | undefined)?.id
-  const user = id ? activeUser(useDb(), id) : null
+  const user = id ? activeUser(useDb(), id, (session as { loggedInAt?: string }).loggedInAt) : null
   if (!user) {
     await clearUserSession(event)
     throw createError({ statusCode: 401, statusMessage: 'Please sign in.' })

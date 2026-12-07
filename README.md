@@ -176,7 +176,8 @@ answer groups the reasons by theme and cites each as `S<id>`, the submission it 
 - **Purposes:** sign-in, the approval workflow and the audit trail, under the supply contract (PDPA 2010 "necessary for
   the performance of a contract").
 - **Retention:**
-  - disabled accounts can be deleted after 2 years (manual, by the administrator);
+  - disabled accounts can be deleted after 2 years (by the administrator: Administration page → Delete). Deleting
+    removes the name and email; submissions and audit rows keep only the account number;
   - the audit trail is kept 7 years, because it supports price disputes;
   - AI call logs are kept 1 year.
 - **Sent to the AI provider (OpenAI, United States):** only item codes and descriptions, amounts, supplier company names

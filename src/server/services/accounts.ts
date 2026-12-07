@@ -1,14 +1,17 @@
+import { randomBytes } from 'node:crypto'
 import { hash, verify } from '@node-rs/argon2'
 import type { DatabaseSync } from 'node:sqlite'
 import { audit } from '../db/audit.ts'
 import type { NewUser } from '../../shared/schemas.ts'
+import { WorkflowError } from './submissions.ts'
 
 export const MAX_FAILURES = 5
 export const LOCK_MINUTES = 15
 
 export interface SessionUser { id: number, email: string, name: string, role: string, supplierCode: string | null }
 interface UserRow { id: number, email: string, name: string, role: string, supplier_code: string | null, password_hash: string,
-  active: number, failed_logins: number, locked_until: string | null, demo: number, created_at: string }
+  active: number, failed_logins: number, locked_until: string | null, demo: number, created_at: string,
+  password_changed_at: string | null }
 
 // A fixed dummy hash keeps the timing of "no such user" close to "wrong password".
 const DUMMY_HASH = '$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHRzb21lc2FsdA$4v0iSeFhTZxN+4VxuX9eYb0dLx2XxV6eQh6n2bE3y0M'
@@ -39,9 +42,23 @@ export function listUsers(db: DatabaseSync) {
   return (db.prepare('SELECT * FROM users ORDER BY role, email').all() as unknown as UserRow[]).map(publicUser)
 }
 
-export function activeUser(db: DatabaseSync, id: number): SessionUser | null {
+/** The account behind a session, or null if it is disabled or its password changed after the session began. */
+export function activeUser(db: DatabaseSync, id: number, loggedInAt: string | undefined): SessionUser | null {
   const row = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(id) as unknown as UserRow | undefined
-  return row ? toSessionUser(row) : null
+  if (!row) return null
+  if (row.password_changed_at && !(loggedInAt && loggedInAt > row.password_changed_at)) return null
+  return toSessionUser(row)
+}
+
+/** Removes the name and email of a disabled account; its submissions and audit rows keep the account number. */
+export function deleteUser(db: DatabaseSync, actorId: number, id: number, requestId: string | null): void {
+  const row = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as unknown as UserRow | undefined
+  if (!row) throw new WorkflowError('No such account.', 404)
+  if (row.active === 1) throw new WorkflowError('Disable the account before deleting it.', 409)
+  db.prepare(`UPDATE users SET email = ?, name = 'Deleted account', password_hash = ?, failed_logins = 0, locked_until = NULL,
+    password_changed_at = ? WHERE id = ?`)
+    .run(`deleted-${id}@deleted.invalid`, `deleted:${randomBytes(16).toString('hex')}`, new Date().toISOString(), id)
+  audit(db, { actorId, action: 'account_deleted', entity: 'user', entityId: String(id), requestId, newValue: { role: row.role } })
 }
 
 export async function updateUser(db: DatabaseSync, actorId: number, id: number, change: { active?: boolean, password?: string },
@@ -54,7 +71,8 @@ export async function updateUser(db: DatabaseSync, actorId: number, id: number, 
       oldValue: { active: before.active === 1 }, newValue: { active: change.active }, requestId })
   }
   if (change.password) {
-    db.prepare('UPDATE users SET password_hash = ?, failed_logins = 0, locked_until = NULL WHERE id = ?').run(await hashPassword(change.password), id)
+    db.prepare('UPDATE users SET password_hash = ?, failed_logins = 0, locked_until = NULL, password_changed_at = ? WHERE id = ?')
+      .run(await hashPassword(change.password), new Date().toISOString(), id)
     audit(db, { actorId, action: 'password_reset', entity: 'user', entityId: String(id), requestId })
   }
 }
@@ -81,7 +99,8 @@ export async function attemptLogin(db: DatabaseSync, email: string, password: st
     const failures = row.failed_logins + 1
     const lock = failures >= MAX_FAILURES ? new Date(now.getTime() + LOCK_MINUTES * 60_000).toISOString() : null
     db.prepare('UPDATE users SET failed_logins = ?, locked_until = ? WHERE id = ?').run(lock ? 0 : failures, lock, row.id)
-    return fail(row.active === 1 ? 'Wrong email or password.' : 'This account is disabled. Ask the administrator.', row.id)
+    // A disabled account gets the same answer as a wrong password, so the message never confirms an email exists.
+    return fail('Wrong email or password.', row.id)
   }
   db.prepare('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?').run(row.id)
   audit(db, { actorId: row.id, action: 'login', entity: 'user', entityId: String(row.id), requestId })
