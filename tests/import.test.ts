@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { runImport } from '../server/legacy/import.ts'
+import { describe, expect, it } from '../src/test-kit.ts'
+import { runImport } from '../src/server/legacy/import.ts'
 import { all, importedDb, one, SAMPLE_COMPANY, SAMPLE_EXPORTS } from './helpers.ts'
 
 describe('legacy import', () => {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { request } from 'node:http'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from '../src/test-kit.ts'
 import { ADMIN, built, Client, DEMO_PASSWORD, startServer } from './server.ts'
 
 let server: Awaited<ReturnType<typeof startServer>>

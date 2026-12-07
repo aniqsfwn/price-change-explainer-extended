@@ -1,4 +1,4 @@
-# Production image: built from the repository root (see docker-compose.yml). Node 24 LTS.
+# Production image: built with the repository root as context (see src/docker-compose.yml). Node 24 LTS.
 FROM node:24-slim AS build
 WORKDIR /app
 COPY src/package.json src/package-lock.json ./
@@ -13,11 +13,11 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 \
 WORKDIR /app
 COPY --from=build /app/.output ./.output
 COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/prompts ./prompts
 COPY --from=build /app/scripts ./scripts
 COPY --from=build /app/server ./server
 COPY --from=build /app/shared ./shared
 COPY --from=build /app/package.json ./package.json
+COPY prompts ./prompts
 COPY sample_data ./sample_data
 RUN mkdir -p /data /backups && chown -R node:node /data /backups
 USER node

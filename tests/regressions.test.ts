@@ -1,25 +1,26 @@
 // One test per finding of the final review of Scenario 2 (2026-12-07).
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from '../src/test-kit.ts'
 import type { DatabaseSync } from 'node:sqlite'
-import { explainProduct, type Model } from '../server/ai/explain.ts'
-import { compareProduct } from '../server/costing/compare.ts'
-import { createUser } from '../server/services/accounts.ts'
-import { createSubmission, decide, exportApproved, WorkflowError } from '../server/services/submissions.ts'
-import { all, importedDb, tempDir } from './helpers.ts'
+import { explainProduct, type Model } from '../src/server/ai/explain.ts'
+import { compareProduct } from '../src/server/costing/compare.ts'
+import { createUser } from '../src/server/services/accounts.ts'
+import { createSubmission, decide, exportApproved, WorkflowError } from '../src/server/services/submissions.ts'
+import { all, asSupplier, importedDb, tempDir } from './helpers.ts'
+import type { SubmissionInput } from '../src/shared/schemas.ts'
 
 let db: DatabaseSync
 let bintang: { id: number, supplierCode: string }
 let manager: { id: number }
 let buyer: { id: number }
 const settings = { apiKey: 'sk-test-0000', model: 'gpt-6-luna', baseUrl: '', dailyCapUsd: '1', perUserPerHour: 100 }
-const submit = (over: Record<string, string>) => createSubmission(db, bintang, { material: '100018', price: '12.40', currency: 'MYR',
+const submit = (over: Partial<SubmissionInput>) => createSubmission(db, bintang, { material: '100018', price: '12.40', currency: 'MYR',
   per: '1', effectiveDate: '2027-01-01', reason: 'Stainless coil price increase', idempotencyKey: randomUUID(), ...over }, 'r')
 
 beforeEach(async () => {
   db = await importedDb()
-  bintang = await createUser(db, null, { email: 'b@x.test', name: 'B', role: 'supplier', supplierCode: '100003', password: 'correct horse 1' })
+  bintang = asSupplier(await createUser(db, null, { email: 'b@x.test', name: 'B', role: 'supplier', supplierCode: '100003', password: 'correct horse 1' }))
   manager = await createUser(db, null, { email: 'm@x.test', name: 'M', role: 'item_manager', password: 'correct horse 2' })
   buyer = await createUser(db, null, { email: 'p@x.test', name: 'P', role: 'procurement', password: 'correct horse 3' })
 })

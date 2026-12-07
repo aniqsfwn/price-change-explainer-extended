@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from '../../src/e2e-kit.ts'
 
 const DEMO = 'Demo-Only-2026!'
 

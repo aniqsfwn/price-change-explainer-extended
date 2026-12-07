@@ -125,7 +125,7 @@ powershell -ExecutionPolicy Bypass -File installer\build.ps1
 | Accounts, lockout | `src/server/services/accounts.ts` |
 | Legacy file reading | `src/server/legacy/` |
 | Costing rule, effects, reason grading | `src/server/costing/` |
-| AI prompt and checks | `src/prompts/explain_v1.md` (add `explain_v2.md` and bump `PROMPT_VERSION`), `src/server/ai/explain.ts` |
+| AI prompt and checks | `prompts/explain_v1.md` (add `explain_v2.md` and bump `PROMPT_VERSION`), `src/server/ai/explain.ts` |
 | Database schema | `src/server/db/migrations.ts` |
 | Limits and headers | `src/server/middleware/`, `src/nuxt.config.ts` |
 | Installer | `installer/` |

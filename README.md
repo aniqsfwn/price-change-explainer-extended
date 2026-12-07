@@ -6,7 +6,7 @@ A supplier price submission system for Randicor Epic Sdn Bhd:
 - procurement sees any product re-costed, compared with today's SAP cost and last year's BOM, with a checked AI
   answer that traces every reason to its submission.
 
-- Author: Aniq Safwan
+- Author: Mohamad Aniq Safwan
 
 ## Which scenario fits you?
 
@@ -100,11 +100,11 @@ product takes a minute instead of over an hour.
 
 ## Demo video
 
-96 seconds, with captions: a supplier submits a price (a too-short reason is refused first), the item manager
-approves it, procurement sees the re-costed product and the AI explanation traced to the submission, and the audit
-trail shows each step.
+2 minutes 45 seconds, with captions: a supplier signs in and submits a price (a too-short reason is refused first),
+the item manager approves it, procurement sees the re-costed product and the AI explanation traced to the submission,
+and the administrator's audit trail shows each step.
 
-https://github.com/user-attachments/assets/3d450ae7-5d24-48ca-8d95-453458b7b32d
+https://github.com/user-attachments/assets/6fd48672-92ef-4d5e-aa28-64d46570be90
 
 ## Architecture
 
@@ -149,7 +149,7 @@ re-costed cost. The basket's row lists "Nickel surcharge from the mill – BINTA
 the imported 2026 reasons, such as "labour cost" from `PriceList_100018_AIR_FRYER_BASKET.xlsx › prices › row 18`. The
 answer groups the reasons by theme and cites each as `S<id>`, the submission it came from. The audit trail shows
 `submission_created`, `submission_approved` and `price_changed`. This exact journey runs in
-`src/tests/e2e/journey.spec.ts` (Playwright) on every push.
+`tests/e2e/journey.spec.ts` (Playwright) on every push.
 
 ## Production readiness
 
@@ -206,7 +206,7 @@ and the AI answer in about 10 seconds.
 | Write the answer for the distributor | 10 | 3 |
 | **Total per question** | **87** | **8.7** |
 
-The item manager's work per supplier price, which the brief asks to include:
+The item manager's work per supplier price:
 
 | Step | Before (minutes) | After (minutes) |
 | --- | --- | --- |
@@ -328,13 +328,6 @@ The system covers PR-1 to PR-17, but it is built for one server and a small pilo
 
 **Risks:** suppliers who keep sending prices by email, which splits the history; approved prices that are never
 entered in SAP (the weekly check catches them); and the SAP upload, which depends on another team's priorities.
-
-## AI assistance
-
-Built with Claude Code (Anthropic) as a pair programmer: it planned the design with me and wrote the code, tests and
-documentation from the design and plan I approved. I made the decisions on scope. At my request Claude also wrote the
-improvement plan from my notes and recorded the captioned demo video with a browser script; I reviewed both before
-submitting.
 
 ## License
 

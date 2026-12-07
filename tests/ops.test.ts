@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import { openDb } from '../server/db/db.ts'
+import { describe, expect, it } from '../src/test-kit.ts'
+import { openDb } from '../src/server/db/db.ts'
 import { one, tempDir } from './helpers.ts'
 
-const script = (name: string) => resolve(import.meta.dirname, '../scripts', name)
+const script = (name: string) => resolve(import.meta.dirname, '../src/scripts', name)
 const insert = (path: string, key: string) => {
   const db = openDb(path)
   db.prepare(`INSERT INTO submissions (supplier_code, material, price, currency, per, effective_date, reason, status, idempotency_key, submitted_at)

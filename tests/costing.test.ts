@@ -1,7 +1,6 @@
-import Decimal from 'decimal.js'
-import { describe, expect, it } from 'vitest'
-import { checkReproduction, compareProduct, listProducts } from '../server/costing/compare.ts'
-import { gradeRemark } from '../server/costing/reasons.ts'
+import { Decimal, describe, expect, it } from '../src/test-kit.ts'
+import { checkReproduction, compareProduct, listProducts } from '../src/server/costing/compare.ts'
+import { gradeRemark } from '../src/server/costing/reasons.ts'
 import { importedDb } from './helpers.ts'
 
 const sum = (xs: Decimal[]) => xs.reduce((a, b) => a.plus(b), new Decimal(0))

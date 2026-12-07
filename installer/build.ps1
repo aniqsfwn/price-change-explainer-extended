@@ -12,7 +12,7 @@ if (Test-Path $bundle) { Remove-Item $bundle -Recurse -Force }
 New-Item -ItemType Directory -Force $bundle | Out-Null
 Copy-Item (Get-Command node).Source "$bundle\node.exe"
 Copy-Item src\.output "$bundle\.output" -Recurse
-Copy-Item src\prompts "$bundle\prompts" -Recurse
+Copy-Item prompts "$bundle\prompts" -Recurse
 Copy-Item sample_data "$bundle\sample_data" -Recurse
 Copy-Item installer\launcher.mjs "$bundle\launcher.mjs"
 Copy-Item LICENSE "$bundle\LICENSE.txt"

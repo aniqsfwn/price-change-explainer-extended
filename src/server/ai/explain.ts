@@ -211,7 +211,7 @@ export class OpenAIModel implements Model {
   }
 }
 
-export function loadPrompt(dir = 'prompts'): { system: string, user: string } {
+export function loadPrompt(dir = '../prompts'): { system: string, user: string } {
   const text = readFileSync(join(dir, `${PROMPT_VERSION}.md`), 'utf8')
   return { system: text.split('## System')[1]!.split('## User')[0]!.trim(), user: text.split('## User')[1]!.trim() }
 }

@@ -1,6 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { code, parseDate, parseNumber, roundUnit, roundValue } from '../server/utils/money.ts'
-import Decimal from 'decimal.js'
+import { Decimal, describe, expect, it } from '../src/test-kit.ts'
+import { code, parseDate, parseNumber, roundUnit, roundValue } from '../src/server/utils/money.ts'
 
 const n = (v: Decimal | null) => v?.toString()
 

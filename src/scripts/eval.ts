@@ -40,7 +40,7 @@ for (const product of PRODUCTS) {
   const injected = [...reasons].find(([, r]) => r.reason === INJECTION)?.[0]
   for (const model of models) {
     const settings = { apiKey: model === 'fallback' ? '' : process.env.NUXT_LLM_API_KEY ?? '', model, baseUrl: '', dailyCapUsd: '100',
-      perUserPerHour: 1000, promptDir: new URL('../prompts', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1') }
+      perUserPerHour: 1000, promptDir: new URL('../../prompts', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1') }
     const started = performance.now()
     const answer: Answer = await explainProduct(db, buyer.id, cmp, settings)
     const cited = [...new Set(answer.themes.flatMap(t => t.evidence))]

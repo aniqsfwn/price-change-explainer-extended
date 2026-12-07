@@ -1,24 +1,25 @@
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from '../src/test-kit.ts'
 import type { DatabaseSync } from 'node:sqlite'
-import { activeUser, attemptLogin, createUser, deleteUser, updateUser } from '../server/services/accounts.ts'
-import { compareProduct } from '../server/costing/compare.ts'
-import { createSubmission, decide, exportApproved, listForSupplier, managerQueue, supplierItems, WorkflowError } from '../server/services/submissions.ts'
-import { all, importedDb, one, tempDir } from './helpers.ts'
+import { activeUser, attemptLogin, createUser, deleteUser, updateUser } from '../src/server/services/accounts.ts'
+import { compareProduct } from '../src/server/costing/compare.ts'
+import { createSubmission, decide, exportApproved, listForSupplier, managerQueue, supplierItems, WorkflowError } from '../src/server/services/submissions.ts'
+import { all, asSupplier, importedDb, one, tempDir } from './helpers.ts'
+import type { SubmissionInput } from '../src/shared/schemas.ts'
 
 let db: DatabaseSync
 let supplier: { id: number, supplierCode: string }
 let other: { id: number, supplierCode: string }
 let manager: { id: number }
 
-const input = (over: Record<string, string> = {}) => ({ material: '100018', price: '12.40', currency: 'MYR', per: '1',
+const input = (over: Partial<SubmissionInput> = {}): SubmissionInput => ({ material: '100018', price: '12.40', currency: 'MYR', per: '1',
   effectiveDate: '2027-01-01', reason: 'Stainless steel coil price up again', idempotencyKey: randomUUID(), ...over })
 
 beforeEach(async () => {
   db = await importedDb()
-  supplier = await createUser(db, null, { email: 'bintang@demo.test', name: 'Bintang', role: 'supplier', supplierCode: '100003', password: 'correct horse 1' })
-  other = await createUser(db, null, { email: 'sinar@demo.test', name: 'Sinar', role: 'supplier', supplierCode: '100004', password: 'correct horse 2' })
+  supplier = asSupplier(await createUser(db, null, { email: 'bintang@demo.test', name: 'Bintang', role: 'supplier', supplierCode: '100003', password: 'correct horse 1' }))
+  other = asSupplier(await createUser(db, null, { email: 'sinar@demo.test', name: 'Sinar', role: 'supplier', supplierCode: '100004', password: 'correct horse 2' }))
   manager = await createUser(db, null, { email: 'im@demo.test', name: 'Item Manager', role: 'item_manager', password: 'correct horse 3' })
 })
 
@@ -27,7 +28,7 @@ describe('accounts', () => {
     for (let i = 0; i < 5; i++) expect((await attemptLogin(db, 'bintang@demo.test', 'wrong', 'r')).ok).toBe(false)
     const locked = await attemptLogin(db, 'bintang@demo.test', 'correct horse 1', 'r')
     expect(locked.ok).toBe(false)
-    expect(locked.message).toMatch(/locked/i)
+    expect(!locked.ok && locked.message).toMatch(/locked/i)
     expect(all(db, "SELECT * FROM audit_log WHERE action = 'login_failed'").length).toBe(6)
   })
 

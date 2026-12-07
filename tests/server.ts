@@ -6,7 +6,7 @@ import { SAMPLE, tempDir } from './helpers.ts'
 
 export const ADMIN = { email: 'admin@test.local', password: 'admin-password-123' }
 export const DEMO_PASSWORD = 'Demo-Only-2026!'
-const OUTPUT = resolve(import.meta.dirname, '../.output/server/index.mjs')
+const OUTPUT = resolve(import.meta.dirname, '../src/.output/server/index.mjs')
 
 export const built = () => existsSync(OUTPUT)
 

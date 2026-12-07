@@ -12,7 +12,7 @@
     "start": "node .output/server/index.mjs",
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
-    "lint": "eslint .",
+    "lint": "eslint . ../tests",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "import": "node scripts/import.ts",

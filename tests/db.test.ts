@@ -1,9 +1,9 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import { audit } from '../server/db/audit.ts'
-import { migrationLevel, openDb } from '../server/db/db.ts'
+import { describe, expect, it } from '../src/test-kit.ts'
+import { audit } from '../src/server/db/audit.ts'
+import { migrationLevel, openDb } from '../src/server/db/db.ts'
 
 const tempDb = () => join(mkdtempSync(join(tmpdir(), 'pcx-')), 'test.sqlite')
 

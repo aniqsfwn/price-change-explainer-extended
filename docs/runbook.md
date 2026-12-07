@@ -1,6 +1,7 @@
 # Runbook: Price change explainer extended
 
-For the person who installs and runs the system. Requirement IDs (PR-n) refer to the course brief.
+For the person who installs and runs the system. Requirement IDs (PR-n) refer to the production-readiness table in the
+README.
 
 ## 1. What runs where
 
@@ -16,7 +17,7 @@ Supported: Node.js 24 or later (Docker image `node:24-slim`), Docker 24+, 1 vCPU
 ```bash
 git clone https://github.com/aniqsfwn/price-change-explainer-extended.git
 cd price-change-explainer-extended
-cp .env.example .env        # then edit .env, see section 3
+cp .env.example .env        # then edit .env, see section 3 (it also points Docker Compose to src/docker-compose.yml)
 docker compose up -d --build
 ```
 
@@ -111,7 +112,7 @@ docker compose start
 ```
 
 The restore checks the backup's integrity first and keeps the previous database as `app.sqlite.before-restore`.
-Tested: `src/tests/ops.test.ts` makes a submission, backs up, adds another, restores, and checks the first is back and
+Tested: `tests/ops.test.ts` makes a submission, backs up, adds another, restores, and checks the first is back and
 the second gone; the same backup was also run inside the container on 2026-12-07.
 
 ## 9. Rotating secrets

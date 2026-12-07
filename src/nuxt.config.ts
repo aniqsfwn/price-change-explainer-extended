@@ -25,7 +25,7 @@ export default defineNuxtConfig({
     trustProxy: false,
     setupMode: false,
     settingsFile: '',
-    promptDir: './prompts',
+    promptDir: '../prompts',
     session: { maxAge: 60 * 60 * 8, cookie: { sameSite: 'lax', secure: false } },
     public: { appName: 'Price change explainer extended' },
   },
@@ -50,5 +50,5 @@ export default defineNuxtConfig({
   },
   nitro: { experimental: { tasks: false }, typescript: { tsConfig: { compilerOptions: { allowImportingTsExtensions: true } } } },
   // Scripts run with Node's type stripping, so imports keep their .ts extension.
-  typescript: { strict: true, tsConfig: { compilerOptions: { allowImportingTsExtensions: true } } },
+  typescript: { strict: true, tsConfig: { compilerOptions: { allowImportingTsExtensions: true }, include: ['../../tests/**/*'] } },
 })
