@@ -21,6 +21,7 @@ export default defineNuxtConfig({
     llmBaseUrl: '',
     dailyCostCapUsd: '2.00',
     largeChangePct: '30',
+    apiRatePerMinute: '300',
     setupMode: false,
     promptDir: './prompts',
     session: { maxAge: 60 * 60 * 8, cookie: { sameSite: 'lax', secure: false } },

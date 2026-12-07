@@ -1,5 +1,4 @@
 export const MAX_BODY_BYTES = 64 * 1024
-const API_PER_MINUTE = 300
 
 export default defineEventHandler((event) => {
   const path = getRequestURL(event).pathname
@@ -12,7 +11,7 @@ export default defineEventHandler((event) => {
     throw createError({ statusCode: 413, statusMessage: 'The request is too large.' })
   }
   const ip = getRequestIP(event, { xForwardedFor: false }) ?? 'unknown'
-  const verdict = allow(`api:${ip}`, API_PER_MINUTE, 60_000)
+  const verdict = allow(`api:${ip}`, Number(useRuntimeConfig().apiRatePerMinute) || 300, 60_000)
   if (!verdict.ok) {
     setResponseHeader(event, 'Retry-After', verdict.retryAfter)
     throw createError({ statusCode: 429, statusMessage: 'Too many requests. Please wait a moment.' })
