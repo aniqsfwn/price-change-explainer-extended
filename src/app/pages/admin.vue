@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { newUserSchema, ROLES } from '../../shared/schemas'
+import { newUserSchema, ROLES, updateUserSchema } from '../../shared/schemas'
 interface User { id: number, email: string, name: string, role: string, supplierCode: string | null, active: boolean, locked: boolean, demo: boolean }
 interface Vendor { code: string, name: string }
 interface Status { lastImport: { at: string, counts: string, costing_date: string } | null,
@@ -13,6 +13,9 @@ const status = ref<Status | null>(null)
 const message = ref('')
 const fields = ref<Record<string, string>>({})
 const form = reactive({ email: '', name: '', role: 'supplier', supplierCode: '', password: '' })
+const reset = reactive({ id: '', password: '' })
+const resetError = ref('')
+const resettable = computed(() => users.value.filter(u => !u.email.endsWith('@deleted.invalid')))
 async function load() {
   const [u, v, s] = await Promise.all([api<User[]>('/api/admin/users'), api<Vendor[]>('/api/admin/vendors'), api<Status>('/api/admin/status')])
   users.value = u.data ?? []
@@ -41,6 +44,16 @@ async function remove(u: User) {
   if (!confirm(`Delete ${u.email}? Its name and email are removed for good; its submissions and audit rows stay.`)) return
   const res = await api(`/api/admin/users/${u.id}`, { method: 'DELETE' })
   message.value = res.error ?? `${u.email} deleted.`
+  await load()
+}
+async function resetPassword() {
+  const u = users.value.find(x => String(x.id) === reset.id)
+  const check = updateUserSchema.safeParse({ password: reset.password })
+  resetError.value = !u ? 'Choose an account.' : check.success ? '' : check.error.issues[0]!.message
+  if (!u || !check.success) return
+  const res = await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body: check.data })
+  message.value = res.error ?? `Password reset for ${u.email}. Its open sessions have ended; give the new password to its owner in person.`
+  if (!res.error) Object.assign(reset, { id: '', password: '' })
   await load()
 }
 async function saveAi() {
@@ -91,6 +104,18 @@ async function reimport() {
         <p v-if="fields.password" class="error">{{ fields.password }}</p>
       </div>
       <div class="end"><button type="submit">Create account</button></div>
+    </form>
+    <h2>Reset a password</h2>
+    <form class="grid3" novalidate @submit.prevent="resetPassword">
+      <div>
+        <label for="r-user">Account</label>
+        <select id="r-user" v-model="reset.id"><option value="" disabled>Choose</option><option v-for="u in resettable" :key="u.id" :value="String(u.id)">{{ u.email }}</option></select>
+      </div>
+      <div>
+        <label for="r-pw">New password (12+ characters)</label><input id="r-pw" v-model="reset.password" type="password" autocomplete="new-password">
+        <p v-if="resetError" class="error">{{ resetError }}</p>
+      </div>
+      <div class="end"><button type="submit">Reset password</button></div>
     </form>
   </section>
   <section v-if="ai" class="card">
