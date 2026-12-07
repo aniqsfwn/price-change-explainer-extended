@@ -16,8 +16,8 @@ dist/
 *.sqlite-wal
 *.sqlite-shm
 backups/
-exports/
-company_files/
+/exports/
+/company_files/
 playwright-report/
 test-results/
 .superpowers/
