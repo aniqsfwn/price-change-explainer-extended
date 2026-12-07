@@ -9,7 +9,7 @@ export default defineEventHandler((event) => {
     const db = useDb()
     db.prepare('SELECT 1').get()
     const run = db.prepare('SELECT at, costing_date FROM import_runs ORDER BY id DESC LIMIT 1').get() as { at: string, costing_date: string } | undefined
-    return { status: 'ok', version: '1.0.1', database: { status: 'ok', migration: migrationLevel(db) },
+    return { status: 'ok', version: '1.0.2', database: { status: 'ok', migration: migrationLevel(db) },
       lastImport: run ?? null, time: new Date().toISOString() }
   }
   catch {

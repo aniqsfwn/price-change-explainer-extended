@@ -1,6 +1,6 @@
 ; Inno Setup script: Node runtime + production build + sample data + launcher. Build with installer\build.ps1.
 #define AppName "Price Change Explainer Extended"
-#define AppVersion "1.0.1"
+#define AppVersion "1.0.2"
 #define DataFolder "PriceChangeExplainerExtended"
 
 [Setup]
