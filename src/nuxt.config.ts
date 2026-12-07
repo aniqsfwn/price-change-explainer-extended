@@ -22,6 +22,7 @@ export default defineNuxtConfig({
     dailyCostCapUsd: '2.00',
     largeChangePct: '30',
     setupMode: false,
+    promptDir: './prompts',
     session: { maxAge: 60 * 60 * 8, cookie: { sameSite: 'lax', secure: false } },
     public: { appName: 'Price change explainer extended' },
   },
