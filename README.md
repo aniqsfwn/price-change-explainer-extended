@@ -100,7 +100,11 @@ product takes a minute instead of over an hour.
 
 ## Demo video
 
-(video link to be added)
+96 seconds, with captions: a supplier submits a price (a too-short reason is refused first), the item manager
+approves it, procurement sees the re-costed product and the AI explanation traced to the submission, and the audit
+trail shows each step.
+
+https://github.com/user-attachments/assets/3d450ae7-5d24-48ca-8d95-453458b7b32d
 
 ## Architecture
 
@@ -273,34 +277,64 @@ Details and the errors explained: [submission/evaluation.md](submission/evaluati
 - the flags under an item say "unexplained", "excel sap conflict" or "not in sap", or a reason is marked vague, blank or contradicting;
 - a reason is the supplier's own claim, which the system cannot verify.
 
+### Known limitations
+
+Found in the final review and left as they are, because none of them changes a stored price, an approval or a cited
+reason:
+
+- A re-import from a wrong or empty folder replaces the imported products with nothing. Real submissions are kept,
+  and the admin page lists the problem, but the products are gone until a correct re-import.
+- The content security policy allows inline scripts and styles (`unsafe-inline`), which Nuxt's generated pages need
+  without extra work.
+- Some amounts on the procurement page are added up in the browser with ordinary decimals for display, so a total can
+  differ from the server's exact value in the last digit. Stored prices and the re-costing use exact decimals.
+- A number such as `0,125` with a decimal comma is read correctly only in SAP files; elsewhere it is not.
+
 ## Improvement plan
 
-> **Author: rewrite this section in your own words before submitting** (the brief asks for your own view). The notes
-> below are starting points only.
+### The system
 
-- **Prototype:**
-  - add a reason pick-list (labour, raw material, freight, duty, exchange rate, discount, other) alongside free text;
-  - add email delivery for the outbox;
-  - let the item manager enter a price on behalf of a supplier who will not use the page;
-  - add a scheduled backup job.
-- **Rolling it out:**
-  - pilot with the 4–5 suppliers who change prices most often;
-  - the item manager stays the approver, and a second approver is needed for changes over 30 %;
-  - procurement trains suppliers in a 30-minute session, with a one-page guide in English and Malay.
-- **Keeping SAP in step:**
-  - a weekly check that every exported price appears in the next SAP download (the re-import already lists
-    differences);
-  - later, an SAP upload (LSMW or a BAPI) built by the SAP team, to replace manual entry.
-- **Order:**
-  - first, the pilot (1 month, no IT cost beyond hosting);
-  - then all suppliers (2–3 months);
-  - then the SAP upload, which needs the SAP team: the largest effort and the main risk.
+The system covers PR-1 to PR-17, but it is built for one server and a small pilot.
+
+- **Supplier convenience.** Reasons are free text only. Next: a pick-list (labour, raw material, freight, duty,
+  exchange rate, discount, other) alongside the text, so themes become exact and the AI has less to guess.
+- **Notifications.** The outbox records every message but sends no email. Next: deliver it by the company's mail
+  server, with a daily digest for the item manager.
+- **Suppliers who will not use the page.** Next: let the item manager enter a price on a supplier's behalf, marked as
+  "entered by the item manager" in the audit trail.
+- **Operations.** Backups are a documented command. Next: a scheduled daily backup with a monthly restore test, and the
+  Known limitations above, starting with guarding the re-import against an empty folder.
+
+### Rolling it out and keeping SAP in step
+
+- **Pilot first** with the 4–5 suppliers who change prices most often. Procurement runs a 30-minute session and hands
+  out a one-page guide in English and Malay. Suppliers who refuse stay on email for now; their prices reach the
+  system through the item manager.
+- **Approval stays with the item manager**, because that is who enters prices in SAP today. Changes flagged over 30 %
+  get a second approver from procurement.
+- **SAP stays the system of record.** The item manager enters each exported price in SAP (ME12, PB00), and the next
+  SAP download shows it. A weekly check compares the export log with that download; the admin page already lists every
+  difference.
+- **Later, an SAP upload** (LSMW or a BAPI, built by the SAP team) replaces the manual entry. It needs the SAP team's
+  time and change control, so it comes last.
+
+### Plan
+
+| When | What | Effort and cost | Who changes |
+| --- | --- | --- | --- |
+| Month 1 | Pilot with 4–5 suppliers on one server; weekly export check | About 3 days of set-up and training; hosting about USD 10 a month; AI under USD 1 a month | Pilot suppliers, item manager |
+| Month 2–3 | All suppliers; reason pick-list, email delivery, entry on behalf, scheduled backup | About 3 weeks of developer time | All suppliers, procurement |
+| Month 4–6 | SAP upload instead of manual entry | Several weeks of the SAP team's time; the largest cost | SAP team, item manager |
+
+**Risks:** suppliers who keep sending prices by email, which splits the history; approved prices that are never
+entered in SAP (the weekly check catches them); and the SAP upload, which depends on another team's priorities.
 
 ## AI assistance
 
 Built with Claude Code (Anthropic) as a pair programmer: it planned the design with me and wrote the code, tests and
-documentation from the design and plan I approved. I made the decisions on scope, reviewed the evaluation answers and
-checked the running system.
+documentation from the design and plan I approved. I made the decisions on scope. At my request Claude also wrote the
+improvement plan from my notes and recorded the captioned demo video with a browser script; I reviewed both before
+submitting.
 
 ## License
 
