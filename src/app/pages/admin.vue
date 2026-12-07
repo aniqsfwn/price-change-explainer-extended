@@ -5,6 +5,8 @@ interface Vendor { code: string, name: string }
 interface Status { lastImport: { at: string, counts: string, costing_date: string } | null,
   issues: { kind: string, message: string, material: string | null, file: string | null, row: number | null }[],
   audit: { at: string, action: string, entity: string, entity_id: string | null, actor: string | null, reason: string | null }[] }
+const ai = ref<{ installed: boolean, keyMasked: string, model: string } | null>(null)
+const aiForm = reactive({ key: '', model: '' })
 const users = ref<User[]>([])
 const vendors = ref<Vendor[]>([])
 const status = ref<Status | null>(null)
@@ -14,6 +16,8 @@ const form = reactive({ email: '', name: '', role: 'supplier', supplierCode: '',
 async function load() {
   const [u, v, s] = await Promise.all([api<User[]>('/api/admin/users'), api<Vendor[]>('/api/admin/vendors'), api<Status>('/api/admin/status')])
   users.value = u.data ?? []
+  ai.value = (await api<{ installed: boolean, keyMasked: string, model: string }>('/api/admin/settings')).data
+  aiForm.model ||= ai.value?.model ?? ''
   vendors.value = v.data ?? []
   status.value = s.data
 }
@@ -32,6 +36,11 @@ async function setActive(u: User, active: boolean) {
   const res = await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body: { active } })
   message.value = res.error ?? `${u.email} ${active ? 'enabled' : 'disabled'}.`
   await load()
+}
+async function saveAi() {
+  const res = await api<{ message: string }>('/api/admin/settings', { method: 'POST', body: { ...aiForm } })
+  message.value = res.error ?? res.data!.message
+  aiForm.key = ''
 }
 async function reimport() {
   message.value = 'Importing the legacy files…'
@@ -74,6 +83,16 @@ async function reimport() {
       </div>
       <div class="end"><button type="submit">Create account</button></div>
     </form>
+  </section>
+  <section v-if="ai" class="card">
+    <h2>AI settings</h2>
+    <p>Current key: <strong>{{ ai.keyMasked || 'none (the rule-based answer is used)' }}</strong> · model {{ ai.model }}</p>
+    <form v-if="ai.installed" class="grid3" novalidate @submit.prevent="saveAi">
+      <div><label for="ai-key">New AI key</label><input id="ai-key" v-model="aiForm.key" type="password" autocomplete="off"></div>
+      <div><label for="ai-model">Model</label><input id="ai-model" v-model="aiForm.model"></div>
+      <div class="end"><button type="submit">Test and save</button></div>
+    </form>
+    <p v-else class="muted small">On a server the key is set in the environment (NUXT_LLM_API_KEY); see the runbook.</p>
   </section>
   <section class="card">
     <div class="row-between"><h2>Legacy data</h2><button type="button" class="secondary" @click="reimport">Re-import the SAP and Excel files</button></div>

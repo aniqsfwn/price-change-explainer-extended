@@ -7,7 +7,8 @@ import type { Comparison } from '../costing/compare.ts'
 
 export const PROMPT_VERSION = 'explain_v1'
 const ATTEMPTS = 2
-const TIMEOUT_MS = 30_000
+const TOTAL_TIMEOUT_MS = 30_000
+const ATTEMPT_TIMEOUT_MS = 14_000
 // Standard tier, USD per 1M tokens, read 2026-12-07 from https://developers.openai.com/api/docs/pricing
 const MODEL_PRICES: Record<string, [string, string]> = { 'gpt-6-luna': ['0.10', '0.50'], 'gpt-4.1-mini': ['0.40', '1.60'] }
 // Unknown models are priced high on purpose, so the daily cap errs on the safe side.
@@ -27,7 +28,7 @@ const THEME_NAMES: Record<string, string> = { labour: 'Labour and wages', tariff
   exchange_rate: 'Supplier currency adjustments', freight: 'Freight and shipping', raw_material: 'Raw material costs',
   discount: 'Discounts and better terms', general: 'General or annual increases', other: 'Other reasons' }
 
-export interface AiSettings { apiKey: string, model: string, baseUrl: string, dailyCapUsd: string, perUserPerHour: number, promptDir?: string }
+export interface AiSettings { apiKey: string, model: string, baseUrl: string, dailyCapUsd: string, perUserPerHour: number, promptDir?: string, totalTimeoutMs?: number }
 export interface ModelReply { text: string, inputTokens: number, outputTokens: number }
 export interface Model { complete(system: string, user: string): Promise<ModelReply> }
 export interface Theme { theme: string, summary: string, evidence: string[] }
@@ -104,13 +105,22 @@ export function buildInput(cmp: Comparison) {
   }
 }
 
-const NUMBER = /\d+(?:[.,]\d+)*/g
+const NUMBER = /\d+(?:[.,]\d+)?/g
 const QUOTED = /["“”]([^"“”]+)["“”]|(?<!\w)['‘]([^'‘’]{3,})['’](?!\w)/g
 const PERCENT = /%|\bper ?cent\b/i
 const NUMERIC_KEYS = new Set(['old_total', 'new_total', 'change', 'old_value', 'new_value', 'share_of_change', 'supplier_price_effect',
   'exchange_rate_effect', 'supplier_mix_effect', 'unexplained', 'old', 'new', 'description', 'product', 'material', 'item'])
 
-const numbersIn = (text: string) => new Set((text.match(NUMBER) ?? []).map(n => new Decimal(n.replace(/,/g, '')).toString()))
+function numbersIn(text: string): Set<string> {
+  const found = new Set<string>()
+  for (const n of text.match(NUMBER) ?? []) {
+    try {
+      found.add(new Decimal(n.replace(',', '.')).toString())
+    }
+    catch { /* not a number after all */ }
+  }
+  return found
+}
 
 function numericValues(value: unknown, out = new Set<string>()): Set<string> {
   if (Array.isArray(value)) value.forEach(v => numericValues(v, out))
@@ -188,7 +198,7 @@ export class OpenAIModel implements Model {
   }
   async complete(system: string, user: string): Promise<ModelReply> {
     const { default: OpenAI, AuthenticationError, PermissionDeniedError } = await import('openai')
-    const client = new OpenAI({ apiKey: this.settings.apiKey, baseURL: this.settings.baseUrl || undefined, timeout: TIMEOUT_MS, maxRetries: 0 })
+    const client = new OpenAI({ apiKey: this.settings.apiKey, baseURL: this.settings.baseUrl || undefined, timeout: ATTEMPT_TIMEOUT_MS, maxRetries: 0 })
     try {
       const reply = await client.chat.completions.create({ model: this.settings.model, response_format: { type: 'json_object' },
         messages: [{ role: 'system', content: system }, { role: 'user', content: user }] })
@@ -211,14 +221,23 @@ function costOf(model: string, reply: ModelReply): Decimal {
   return new Decimal(reply.inputTokens).times(pin).plus(new Decimal(reply.outputTokens).times(pout)).div(1_000_000).toDecimalPlaces(6)
 }
 
-async function withRetry<T>(call: () => Promise<T>): Promise<T> {
+/** Up to two attempts, all within one overall deadline (30 s), so the page never waits longer than promised. */
+async function withRetry<T>(call: () => Promise<T>, totalMs: number): Promise<T> {
+  const deadline = Date.now() + totalMs
   for (let attempt = 1; ; attempt++) {
+    const remaining = deadline - Date.now()
+    let timer: ReturnType<typeof setTimeout> | undefined
     try {
-      return await call()
+      return await Promise.race([call(), new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('AI timeout')), Math.min(remaining, ATTEMPT_TIMEOUT_MS))
+      })])
     }
     catch (error) {
-      if (error instanceof KeyRejected || attempt >= ATTEMPTS) throw error
-      await new Promise(r => setTimeout(r, 500 * attempt))
+      if (error instanceof KeyRejected || attempt >= ATTEMPTS || deadline - Date.now() < 2_000) throw error
+      await new Promise(r => setTimeout(r, 500))
+    }
+    finally {
+      clearTimeout(timer)
     }
   }
 }
@@ -234,7 +253,13 @@ export async function explainProduct(db: DatabaseSync, userId: number, cmp: Comp
   const mine = (db.prepare('SELECT count(*) AS n FROM ai_calls WHERE user_id = ? AND at > ?').get(userId, hourAgo) as { n: number }).n
   if (mine >= settings.perUserPerHour) return { ...base, notes: [...base.notes, 'You reached the hourly limit of AI answers; the rule-based answer is shown.'] }
   const payload = buildInput(cmp)
-  const prompt = loadPrompt(settings.promptDir)
+  let prompt: { system: string, user: string }
+  try {
+    prompt = loadPrompt(settings.promptDir)
+  }
+  catch {
+    return { ...base, notes: [...base.notes, 'The AI prompt file is missing, so the rule-based answer is shown.'] }
+  }
   // "<" is escaped so no supplier text can close the <data> block.
   const message = prompt.user.replace('{payload}', JSON.stringify(payload).replace(/</g, '\\u003c'))
   const started = performance.now()
@@ -250,7 +275,7 @@ export async function explainProduct(db: DatabaseSync, userId: number, cmp: Comp
   }
   let reply: ModelReply
   try {
-    reply = await withRetry(() => (model ?? new OpenAIModel(settings)).complete(prompt.system, message))
+    reply = await withRetry(() => (model ?? new OpenAIModel(settings)).complete(prompt.system, message), settings.totalTimeoutMs ?? TOTAL_TIMEOUT_MS)
   }
   catch (error) {
     record({ valid: false, writtenBy: 'fallback', problems: [(error as Error).name] })

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { request } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ADMIN, built, Client, DEMO_PASSWORD, startServer } from './server.ts'
 
@@ -53,6 +54,31 @@ describe.skipIf(!built())('API over HTTP (production build)', () => {
     expect(bad.json.data.errors.map((e: any) => e.field)).toEqual(expect.arrayContaining(['price', 'per', 'effectiveDate', 'reason']))
   })
 
+  it('lets many people sign in from one address (review 4)', async () => {
+    for (let i = 0; i < 25; i++) expect((await new Client(server.base).login('buyer@demo.test', DEMO_PASSWORD)).status).toBe(200)
+  })
+
+  it('refuses a body sent without a length, before reading it (review 8)', async () => {
+    const status = await new Promise<number>((done) => {
+      const url = new URL('/api/auth/login', server.base)
+      const req = request({ host: url.hostname, port: url.port, path: url.pathname, method: 'POST',
+        headers: { 'content-type': 'application/json', 'transfer-encoding': 'chunked' } }, res => done(res.statusCode ?? 0))
+      req.write('{"email":"a@b.c","password":"' + 'x'.repeat(200_000))
+      req.end('"}')
+    })
+    expect(status).toBe(411)
+  })
+
+  it('keeps the AI key masked and its change limited to the installed program', async () => {
+    const admin = new Client(server.base)
+    await admin.login(ADMIN.email, ADMIN.password)
+    expect((await admin.call('GET', '/api/admin/settings')).json).toEqual({ installed: false, keyMasked: '', model: 'gpt-6-luna' })
+    expect((await admin.call('POST', '/api/admin/settings', { key: 'sk-whatever-123456', model: 'gpt-6-luna' })).status).toBe(404)
+    const buyer = new Client(server.base)
+    await buyer.login('buyer@demo.test', DEMO_PASSWORD)
+    expect((await buyer.call('GET', '/api/admin/settings')).status).toBe(403)
+  })
+
   it('refuses bodies over 64 KB', async () => {
     const res = await new Client(server.base).call('POST', '/api/auth/login', JSON.stringify({ email: 'a@b.c', password: 'x'.repeat(70_000) }))
     expect(res.status).toBe(413)
@@ -94,5 +120,12 @@ describe.skipIf(!built())('API over HTTP (production build)', () => {
     const answer = await b.call('POST', '/api/procurement/explain', { product: '200004', at: '2027-03-01' })
     expect(answer.status).toBe(200)
     expect(answer.json.writtenBy).toBe('fallback')
+  })
+
+  // Last on purpose: it uses up this address's failed sign-in allowance for 15 minutes.
+  it('limits failed sign-ins per address (review 4)', async () => {
+    let last = 0
+    for (let i = 0; i < 22; i++) last = (await new Client(server.base).login(`nobody${i}@demo.test`, 'wrong-password')).status
+    expect(last).toBe(429)
   })
 })

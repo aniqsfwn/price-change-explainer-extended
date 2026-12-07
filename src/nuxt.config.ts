@@ -22,6 +22,7 @@ export default defineNuxtConfig({
     dailyCostCapUsd: '2.00',
     largeChangePct: '30',
     apiRatePerMinute: '300',
+    trustProxy: false,
     setupMode: false,
     settingsFile: '',
     promptDir: './prompts',

@@ -62,7 +62,7 @@ product takes a minute instead of over an hour.
 - Writing to SAP: the approved-price export file stands in for it, and the item manager enters it in SAP (ME12).
 - Cloud hosting: Docker runs anywhere.
 
-**Designed only:** a Malay-language interface, and a scheduled automatic backup (the runbook gives the cron line).
+**Designed only:** a Malay-language interface, and a scheduled automatic backup (the runbook says how to schedule it).
 
 ## Install and use (user copy)
 
@@ -93,7 +93,7 @@ product takes a minute instead of over an hour.
 
 **Troubleshooting:**
 - **The page does not open:** open the address shown in the black window.
-- **Key rejected:** the AI is not used, and the procurement page says so.
+- **Key rejected:** the procurement page says so; an administrator enters a new key under Administration → AI settings.
 - **Port in use:** the program picks the next free port.
 - **Folder not accepted:** choose the folder that directly holds `SAP_EXPORT_*.csv`, and the one that holds
   `price_lists` and `Old Product Bom`.
@@ -156,13 +156,13 @@ answer groups the reasons by theme and cites each as `S<id>`, the submission it 
 | PR-3 | SQLite (`node:sqlite`) on a Docker volume, numbered migrations, money stored as exact decimal text. Data survived `docker compose restart` in the test. Effective dates are Malaysia time (UTC+8); timestamps are UTC |
 | PR-4 | `audit_log` with database triggers that refuse UPDATE and DELETE; it records logins, failures, submissions, decisions, price changes, accounts, exports, imports and AI calls |
 | PR-5 | `scripts/backup.ts` (VACUUM INTO) and `scripts/restore.ts`. `tests/ops.test.ts` proves that a submission made before the backup is back after the restore. Also run inside the container |
-| PR-6 | Four roles. argon2id hashes. Cookies `httpOnly` and `sameSite=lax`, `secure` set by `NUXT_SESSION_COOKIE_SECURE`. 5 failed logins lock the account for 15 minutes, and the IP is rate limited. Accounts are managed on the admin page. No default password: start-up refuses a short one |
+| PR-6 | Four roles. argon2id hashes. Cookies `httpOnly` and `sameSite=lax`, `secure` set by `NUXT_SESSION_COOKIE_SECURE`. 5 failed logins lock the account for 15 minutes, and failed logins per address are rate limited. Accounts are managed on the admin page. No default password: start-up refuses a short one |
 | PR-7 | `requireRole()` on every route. Supplier queries are filtered by the session, and a disabled account is refused at once. Tested over HTTP in `tests/api.test.ts` |
 | PR-8 | pending → approved or rejected (a reason is required to reject) → effective on its date. Double submissions are refused (idempotency key, one pending per item and date). Changes over 30 % are flagged. Suppliers see the status |
 | PR-9 | `scripts/import.ts` or the admin page, read only and re-runnable. Approved prices are exported in SAP's condition layout. Unknown suppliers and items are flagged |
 | PR-10 | zod on every input, Vue escapes output, 64 KB body limit |
-| PR-11 | CSP, `nosniff`, `frame-ancestors 'none'`, a per-IP API rate limit, no secrets in logs or in the browser. `npm audit --omit=dev --audit-level=high` is clean and runs in CI |
-| PR-12 | The AI is called from the server only: timeout 30 s, 2 attempts, fallback, 10 per user per hour, daily cost cap, `prompts/explain_v1.md`, minimal fields, every reason checked, `ai_calls` log |
+| PR-11 | CSP, `nosniff`, `frame-ancestors 'none'`, a per-IP API rate limit (`NUXT_TRUST_PROXY` behind a proxy), bodies must state their length, no secrets in logs or in the browser. `npm audit --omit=dev --audit-level=high` is clean and runs in CI |
+| PR-12 | The AI is called from the server only: 2 attempts within one 30 s deadline, fallback, 10 per user per hour, daily cost cap, `prompts/explain_v1.md`, minimal fields, every reason checked, `ai_calls` log |
 | PR-13 | `npm test`: 52 vitest tests (re-costing, validation, permissions, approval, AI checks, backup, HTTP API). `npm run test:e2e`: the Playwright journey. GitHub Actions `ci.yml` runs lint, type check, build, tests, e2e and audit; [latest runs](https://github.com/aniqsfwn/price-change-explainer-extended/actions) |
 | PR-14 | The pages work on a phone and on a desktop, by keyboard (a skip link and visible focus), with labelled fields and plain errors. They have loading, empty and error states and AA contrast |
 | PR-15 | `docs/capacity.md`: 20 concurrent users, p97.5 under 1 s on every page and API. The AI answer shows a seconds counter and has a 30 s limit |
@@ -269,7 +269,7 @@ Details and the errors explained: [submission/evaluation.md](submission/evaluati
 
 **When not to trust the answer:**
 - the answer says it was written by the fallback;
-- "Check before you repeat this answer" lists unexplained items or Excel/SAP disagreements;
+- the flags under an item say "unexplained", "excel sap conflict" or "not in sap", or a reason is marked vague, blank or contradicting;
 - a reason is the supplier's own claim, which the system cannot verify.
 
 ## Improvement plan

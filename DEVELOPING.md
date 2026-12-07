@@ -93,7 +93,7 @@ powershell -ExecutionPolicy Bypass -File installer\build.ps1
 - It bundles the local `node.exe`, `.output`, `prompts`, `sample_data` and `installer/launcher.mjs` into
   `build\PriceChangeExplainerExtended-Setup-1.0.0.exe`.
 - It refuses to finish if a `.env`, `settings.json` or database file got into the bundle.
-- The installer is built by hand and attached to a GitHub Release (there is no release workflow).
+- `.github/workflows/release.yml` builds the same installer on a Windows runner when a `v*` tag is pushed, and attaches it to the GitHub Release.
 - Test it on a clean Windows machine with no Node.js.
 
 ## Working rules

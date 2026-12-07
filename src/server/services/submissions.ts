@@ -4,7 +4,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import Decimal from 'decimal.js'
 import { audit } from '../db/audit.ts'
 import { transaction } from '../db/db.ts'
-import { conditionsOn } from '../costing/rule.ts'
+import { conditionsOn, rateOn, type RateRow } from '../costing/rule.ts'
 import type { SubmissionInput } from '../../shared/schemas.ts'
 
 export class WorkflowError extends Error {
@@ -17,6 +17,15 @@ export class WorkflowError extends Error {
 
 type Raw = Record<string, string | number | null>
 const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z')
+const realDate = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso && iso >= '2000-01-01' && iso <= '2100-12-31'
+}
+// Export cells: no separators, and no leading = + - @ that Excel would run as a formula.
+const cell = (value: string) => {
+  const flat = value.replace(/[;\t\r\n]+/g, ' ').trim()
+  return /^[=+\-@]/.test(flat) ? `'${flat}` : flat
+}
 
 export function supplierItems(db: DatabaseSync, supplierCode: string) {
   return (db.prepare(`SELECT DISTINCT c.material, coalesce(m.description, '') AS description, c.currency
@@ -54,20 +63,31 @@ export function createSubmission(db: DatabaseSync, user: { id: number, supplierC
     .get(user.supplierCode, input.material, input.effectiveDate)) {
     throw new WorkflowError('A pending submission for this item and date already exists. Wait for the decision or choose another date.', 409)
   }
+  if (!realDate(input.effectiveDate)) throw new WorkflowError('That date does not exist. Enter it as YYYY-MM-DD.', 400)
+  if (!/^\d+(\.\d{1,2})?$/.test(input.price)) {
+    throw new WorkflowError('SAP keeps prices to 2 decimals. Enter the price per 100 or per 1000 units instead.', 400)
+  }
   const previous = latestPrice(db, user.supplierCode, input.material, input.effectiveDate)
+  // Both prices are compared per unit in MYR, so a different "per" or currency cannot hide or fake a change.
+  const rates = (db.prepare('SELECT * FROM rates').all() as Raw[]).map(r => ({ currency: String(r.currency), validFrom: String(r.valid_from), myr: new Decimal(String(r.myr)) })) as RateRow[]
+  const newRate = rateOn(rates, input.currency, input.effectiveDate)
+  const oldRate = previous ? rateOn(rates, previous.currency, input.effectiveDate) : null
   let changePct: Decimal | null = null
-  if (previous && previous.currency === input.currency) {
-    const before = previous.price.div(previous.per)
-    const after = new Decimal(input.price).div(input.per)
+  let previousInNewUnits: Decimal | null = null
+  if (previous && newRate && oldRate) {
+    const before = previous.price.div(previous.per).times(oldRate)
+    const after = new Decimal(input.price).div(input.per).times(newRate)
+    previousInNewUnits = before.div(newRate).times(input.per).toDecimalPlaces(4)
     if (!before.isZero()) changePct = after.minus(before).div(before).times(100).toDecimalPlaces(2)
   }
-  const flagged = changePct !== null && changePct.abs().greaterThan(largePct)
+  const currencyChanged = Boolean(previous && previous.currency !== input.currency)
+  const flagged = currencyChanged || (changePct !== null && changePct.abs().greaterThan(largePct))
   return transaction(db, () => {
     const result = db.prepare(`INSERT INTO submissions (supplier_code, material, price, currency, per, effective_date, reason, status,
       flagged_large, change_pct, previous_price, idempotency_key, submitted_by, submitted_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`)
       .run(user.supplierCode, input.material, new Decimal(input.price).toString(), input.currency, input.per, input.effectiveDate,
-        input.reason, flagged ? 1 : 0, changePct?.toString() ?? null, previous?.price.toString() ?? null, input.idempotencyKey, user.id, nowIso())
+        input.reason, flagged ? 1 : 0, changePct?.toString() ?? null, previousInNewUnits?.toString() ?? null, input.idempotencyKey, user.id, nowIso())
     const id = Number(result.lastInsertRowid)
     audit(db, { actorId: user.id, action: 'submission_created', entity: 'submission', entityId: String(id), requestId,
       newValue: { material: input.material, price: input.price, currency: input.currency, per: input.per, effectiveDate: input.effectiveDate },
@@ -135,8 +155,8 @@ export function exportApproved(db: DatabaseSync, managerId: number, dir: string,
   const path = join(dir, `approved_prices_${stamp}.csv`)
   const lines = ['Approved prices for SAP entry (ME12 / PB00) - from the supplier price submission system', '',
     'Vendor;Vendor name;Material;Material description;Net price;Crcy;Per;Valid from;Submission;Reason',
-    ...rows.map(r => [r.supplierCode.padStart(10, '0'), r.supplier, r.material.padStart(18, '0'), r.description,
-      sapNumber(r.price, 2), r.currency, r.per, sapDate(r.effectiveDate), String(r.id), r.reason.replace(/[;\r\n]+/g, ' ')].join(';'))]
+    ...rows.map(r => [r.supplierCode.padStart(10, '0'), cell(r.supplier), r.material.padStart(18, '0'), cell(r.description),
+      sapNumber(r.price, 2), r.currency, r.per, sapDate(r.effectiveDate), String(r.id), cell(r.reason)].join(';'))]
   if (!rows.length) return { path: '', rows: 0 }
   transaction(db, () => {
     writeFileSync(path, lines.join('\r\n') + '\r\n', 'utf8')

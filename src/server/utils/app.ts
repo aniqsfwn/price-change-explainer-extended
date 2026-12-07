@@ -10,6 +10,10 @@ export const useDb = () => sharedDb(useRuntimeConfig().dbPath)
 
 export const requestIdOf = (event: H3Event): string => String(event.context.requestId ?? '')
 
+/** The client's address; behind a trusted reverse proxy (NUXT_TRUST_PROXY=true) the forwarded one. */
+export const clientIp = (event: H3Event): string =>
+  getRequestIP(event, { xForwardedFor: String(useRuntimeConfig().trustProxy) === 'true' }) ?? 'unknown'
+
 /** The signed-in user, re-read from the database so a disabled account stops at once; 401/403 otherwise. */
 export async function requireRole(event: H3Event, roles: readonly string[]): Promise<SessionUser> {
   const session = await getUserSession(event)

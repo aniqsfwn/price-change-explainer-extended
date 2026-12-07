@@ -5,10 +5,10 @@ export const ROLES = ['supplier', 'item_manager', 'procurement', 'admin'] as con
 export const CURRENCIES = ['MYR', 'USD', 'EUR', 'CNY'] as const
 export const PASSWORD_MIN = 12
 
-const decimal = z.string().trim().regex(/^\d{1,9}(\.\d{1,4})?$/, 'Enter a price such as 12.50 (up to 4 decimals).')
+const decimal = z.string().trim().regex(/^\d{1,9}(\.\d{1,2})?$/, 'Enter a price such as 12.50. SAP keeps 2 decimals: for smaller prices choose price per 100 or 1000 units.')
   .refine(v => Number(v) > 0, 'The price must be more than zero.')
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a date as YYYY-MM-DD.')
-  .refine(v => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)), 'That date does not exist.')
+  .refine(v => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v, 'That date does not exist.')
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter your email address.').max(200),

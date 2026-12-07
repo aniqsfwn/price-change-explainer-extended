@@ -57,16 +57,21 @@ console.log(`Open ${url} in your browser. Close this window to stop the program.
 console.log(`Your data and settings: ${DATA}`)
 start()
 openWhenReady()
-let wasDone = Boolean(settings.setupDone)
+// Restart whenever the saved settings that the server uses change (first-run set-up, a new AI key).
+const used = s => JSON.stringify([s.setupDone, s.apiKey, s.model, s.useSample, s.exportDir, s.companyDir])
+let last = used(settings)
+let pending = null
 watch(DATA, (_, name) => {
   if (name !== 'settings.json') return
-  const now = Boolean(read().setupDone)
-  if (now && !wasDone) {
-    wasDone = true
-    console.log('Set-up saved; restarting with your settings…')
+  clearTimeout(pending)
+  pending = setTimeout(() => {
+    const now = used(read())
+    if (now === last) return
+    last = now
+    console.log('Settings saved; restarting with them…')
     child?.kill()
     setTimeout(start, 1500)
-  }
+  }, 300)
 })
 const stop = () => {
   child?.kill()

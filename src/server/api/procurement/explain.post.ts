@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
     return toPlain(answer)
   }
   catch (error) {
-    if (error instanceof KeyRejected) throw createError({ statusCode: 503, statusMessage: 'The AI key was rejected; the administrator must set a new one. The comparison above is still correct.' })
+    if (error instanceof KeyRejected) throw createError({ statusCode: 503, statusMessage: 'The AI key was rejected (wrong, revoked or out of credit). An administrator can set a new one under Administration → AI settings. The comparison above is still correct.' })
     throw error
   }
 })

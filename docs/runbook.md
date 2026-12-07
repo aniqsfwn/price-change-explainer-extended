@@ -41,6 +41,7 @@ Behind HTTPS: put a reverse proxy (nginx, Caddy, IIS ARR) in front, forward to p
 | `NUXT_DAILY_COST_CAP_USD` | no | Stop AI calls for the day at this spend (default 2.00) |
 | `NUXT_LARGE_CHANGE_PCT` | no | Flag submissions that change the price by more than this percent (default 30) |
 | `NUXT_API_RATE_PER_MINUTE` | no | API requests per minute per IP address (default 300) |
+| `NUXT_TRUST_PROXY` | behind a proxy | `true` = limits use the `X-Forwarded-For` address set by your reverse proxy; leave `false` without one |
 | `NUXT_DB_PATH`, `NUXT_SAP_EXPORT_DIR` | no | Set by the Docker image to `/data/...` |
 | `APP_PORT` | no | Host port in `docker-compose.yml` (default 3000) |
 
@@ -112,6 +113,7 @@ the second gone; the same backup was also run inside the container on 2026-12-07
 
 - **Session secret:** set a new `NUXT_APP_SECRET`, `docker compose up -d`. Everyone must sign in again.
 - **AI key:** create a new key with the provider, set `NUXT_LLM_API_KEY`, `docker compose up -d`, then revoke the old key.
+  In the installed Windows program: Administration → AI settings → Test and save (the program restarts with it).
 - **Admin password:** sign in and reset it on the Administration page, or use `create-admin.ts` (section 5).
 
 ## 10. Reading the logs (PR-2)
@@ -133,5 +135,5 @@ docker compose logs app | grep '<request id>'
 | "The AI key was rejected" | Key revoked or out of credit | Section 9, AI key |
 | `/api/health` 503 `"starting"` for over a minute | Import or migrations still running, or start-up failed | `docker compose logs app`; look for `startup_failed` |
 | `/api/health` 503 `"database":"unavailable"` | Database file missing, locked or disk full | Check the `appdata` volume and disk space; restore the last backup if the file is damaged (section 8) |
-| Users get 429 | Rate limit | Wait a minute; raise `NUXT_API_RATE_PER_MINUTE` if many users share one address (office NAT) |
+| Users get 429 | Rate limit | Wait a minute. Behind a reverse proxy set `NUXT_TRUST_PROXY=true` so each user is counted by their own address; raise `NUXT_API_RATE_PER_MINUTE` if many users share one office address |
 | Start-up refuses: `NUXT_ADMIN_PASSWORD must have at least 12 characters` | Weak first password | Set a longer one in `.env` |

@@ -53,7 +53,9 @@ Every route runs through `server/middleware/01.request.ts` (request id, JSON log
 | `GET /api/manager/queue`, `POST /api/manager/{id}/approve`, `POST /api/manager/{id}/reject`, `POST /api/manager/export`, `GET /api/manager/exports/{name}` | item manager |
 | `GET /api/admin/users`, `POST /api/admin/users`, `PATCH /api/admin/users/{id}`, `GET /api/admin/vendors`, `GET /api/admin/status`, `POST /api/admin/import` | admin |
 | `GET /api/procurement/products`, `GET /api/procurement/compare`, `POST /api/procurement/explain` | procurement, admin |
-| `GET /api/setup/status`, `POST /api/setup/test-key`, `/check-folder`, `/save` | installed program only: `127.0.0.1`, setup mode, and only while no admin exists (404 otherwise) |
+| `GET /api/setup/status` | anyone (only says whether first-run set-up is open, and the model name) |
+| `POST /api/setup/test-key`, `/check-folder`, `/save` | installed program only: `127.0.0.1`, setup mode, and only while no admin exists (404 otherwise) |
+| `GET /api/admin/settings`, `POST /api/admin/settings` | admin; the POST only in the installed program and from `127.0.0.1` (key shown masked, never returned) |
 
 ## Protection points
 
