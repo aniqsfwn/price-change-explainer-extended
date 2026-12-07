@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CURRENCIES, submissionSchema } from '../../../shared/schemas'
+const hydrated = useHydrated()
 interface Item { material: string, description: string, currency: string }
 const items = ref<Item[]>([])
 const loadError = ref('')
@@ -74,7 +75,7 @@ async function submit() {
       <textarea id="reason" v-model="form.reason" rows="3" maxlength="500" :aria-invalid="Boolean(fields.reason)" aria-describedby="reason-err" />
       <p v-if="fields.reason" id="reason-err" class="error">{{ fields.reason }}</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <button type="submit" :disabled="busy">{{ busy ? 'Sending…' : 'Submit price' }}</button>
+      <button type="submit" :disabled="busy || !hydrated">{{ busy ? 'Sending…' : 'Submit price' }}</button>
     </form>
   </section>
 </template>

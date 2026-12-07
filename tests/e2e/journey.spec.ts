@@ -70,3 +70,11 @@ test('an administrator resets a password on the page, and only the new one works
   await expect(page.getByText('Wrong email or password.')).toBeVisible()
   await signIn(page, 'reset@e2e.test', 'second password 2')
 })
+
+test('forms cannot be sent before the page is ready', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false })
+  const page = await context.newPage()
+  await page.goto('/login')
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeDisabled()
+  await context.close()
+})

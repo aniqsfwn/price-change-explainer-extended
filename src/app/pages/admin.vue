@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { newUserSchema, ROLES, updateUserSchema } from '../../shared/schemas'
+const hydrated = useHydrated()
 interface User { id: number, email: string, name: string, role: string, supplierCode: string | null, active: boolean, locked: boolean, demo: boolean }
 interface Vendor { code: string, name: string }
 interface Status { lastImport: { at: string, counts: string, costing_date: string } | null,
@@ -103,7 +104,7 @@ async function reimport() {
         <label for="u-pw">First password (12+ characters)</label><input id="u-pw" v-model="form.password" type="password" autocomplete="new-password">
         <p v-if="fields.password" class="error">{{ fields.password }}</p>
       </div>
-      <div class="end"><button type="submit">Create account</button></div>
+      <div class="end"><button type="submit" :disabled="!hydrated">Create account</button></div>
     </form>
     <h2>Reset a password</h2>
     <form class="grid3" novalidate @submit.prevent="resetPassword">
@@ -115,7 +116,7 @@ async function reimport() {
         <label for="r-pw">New password (12+ characters)</label><input id="r-pw" v-model="reset.password" type="password" autocomplete="new-password">
         <p v-if="resetError" class="error">{{ resetError }}</p>
       </div>
-      <div class="end"><button type="submit">Reset password</button></div>
+      <div class="end"><button type="submit" :disabled="!hydrated">Reset password</button></div>
     </form>
   </section>
   <section v-if="ai" class="card">
@@ -124,7 +125,7 @@ async function reimport() {
     <form v-if="ai.installed" class="grid3" novalidate @submit.prevent="saveAi">
       <div><label for="ai-key">New AI key</label><input id="ai-key" v-model="aiForm.key" type="password" autocomplete="off"></div>
       <div><label for="ai-model">Model</label><input id="ai-model" v-model="aiForm.model"></div>
-      <div class="end"><button type="submit">Test and save</button></div>
+      <div class="end"><button type="submit" :disabled="!hydrated">Test and save</button></div>
     </form>
     <p v-else class="muted small">On a server the key is set in the environment (NUXT_LLM_API_KEY); see the runbook.</p>
   </section>

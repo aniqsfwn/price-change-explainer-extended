@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { loginSchema } from '../../shared/schemas'
+const hydrated = useHydrated()
 const form = reactive({ email: '', password: '' })
 const error = ref('')
 const busy = ref(false)
@@ -33,7 +34,7 @@ async function submit() {
       <label for="password">Password</label>
       <input id="password" v-model="form.password" type="password" autocomplete="current-password" required>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <button type="submit" :disabled="busy">{{ busy ? 'Signing in…' : 'Sign in' }}</button>
+      <button type="submit" :disabled="busy || !hydrated">{{ busy ? 'Signing in…' : 'Sign in' }}</button>
     </form>
   </section>
 </template>
