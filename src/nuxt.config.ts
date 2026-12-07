@@ -44,6 +44,7 @@ export default defineNuxtConfig({
     },
     '/api/**': { headers: { 'Cache-Control': 'no-store' } },
   },
-  nitro: { experimental: { tasks: false } },
-  typescript: { strict: true },
+  nitro: { experimental: { tasks: false }, typescript: { tsConfig: { compilerOptions: { allowImportingTsExtensions: true } } } },
+  // Scripts run with Node's type stripping, so imports keep their .ts extension.
+  typescript: { strict: true, tsConfig: { compilerOptions: { allowImportingTsExtensions: true } } },
 })
