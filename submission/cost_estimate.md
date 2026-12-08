@@ -24,7 +24,7 @@ and the reasons.
 The calculation agrees with the run log, which prices every call from its own token counts. Discounts for cached
 input were not counted.
 
-The input is smaller than Scenario 1's (about 6,300 against 8,500 tokens) because flags are sent as kind and item only.
+The input is smaller than the standard edition's (about 6,300 against 8,500 tokens) because flags are sent as kind and item only.
 
 ## Per month
 

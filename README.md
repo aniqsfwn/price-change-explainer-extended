@@ -1,6 +1,6 @@
 # Price change explainer extended
 
-A supplier price submission system for Randicor Epic Sdn Bhd:
+A supplier price submission and approval system for a manufacturer's procurement team, set up for Randicor Epic Sdn Bhd:
 - suppliers sign in and submit each new price with a required reason;
 - the item manager approves or rejects it and exports approved prices for SAP;
 - procurement sees any product re-costed, compared with today's SAP cost and last year's BOM, with a checked AI
@@ -8,11 +8,11 @@ A supplier price submission system for Randicor Epic Sdn Bhd:
 
 - Author: Mohamad Aniq Safwan
 
-## Which scenario fits you?
+## Which edition fits you?
 
-This is **Scenario 2**: a new supplier price submission system that the company has to roll out and adopt.
+This is the **extended edition**: a new supplier price submission system that the company rolls out and adopts.
 If your company is **not ready to roll out and adopt a new system** and needs a workaround on its existing files,
-go to [Price change explainer](https://github.com/aniqsfwn/price-change-explainer) (Scenario 1).
+go to [Price change explainer](https://github.com/aniqsfwn/price-change-explainer) (the standard edition).
 
 ## Problem
 
